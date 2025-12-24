@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Selection - Employee Recruitment Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            font-family: 'Inter', sans-serif;
+            color: white;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            pointer-events: none;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .clipboard-card {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 12px;
+            padding: 50px 24px 30px 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+            transform: perspective(1000px) rotateX(10deg);
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+
+        .clipboard-clip {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 45px;
+            background: #cbd5e1;
+            border-radius: 10px 10px 4px 4px;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.8), 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Унифицированный стиль для всех плашек */
+        .job-option {
+            background: #f1f5f9; /* Одинаковый серый фон для всех */
+            color: #334155;
+            margin-bottom: 12px;
+            padding: 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: default;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            user-select: none;
+            opacity: 1;
+        }
+
+        /* Стиль курсора только для активного элемента */
+        .job-option#target-job {
+            cursor: pointer;
+        }
+
+        /* Ховер эффект только для целевого элемента */
+        .job-option#target-job:hover {
+            transform: translateY(-2px);
+            background: #e2e8f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        /* Анимация увеличения при клике */
+        .fullscreen-active {
+            transform: perspective(1000px) rotateX(0deg) scale(8) !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .success-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #22c55e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        .success-screen.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .success-content {
+            text-align: center;
+            transform: translateY(30px);
+            transition: all 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 650px;
+            padding: 40px;
+        }
+
+        .success-screen.visible .success-content {
+            transform: translateY(0);
+        }
+
+        .check-mark {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 40px auto;
+            color: #22c55e;
+            font-size: 70px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+            animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui-overlay" id="ui">
+        <div class="clipboard-card" id="card">
+            <div class="clipboard-clip"></div>
+            <h2 class="text-slate-800 text-center text-xl font-extrabold mb-8 tracking-tight">Select Position</h2>
+            
+            <div class="job-option">Baggage Handler</div>
+            <div class="job-option">Airport Security Officer</div>
+            
+            <div class="job-option" id="target-job" onclick="selectJob(this)">
+                Check-In Agent
+            </div>
+            
+            <div class="job-option">Aircraft Cleaner</div>
+        </div>
+    </div>
+
+    <div class="success-screen" id="success">
+        <div class="success-content">
+            <div class="check-mark">✓</div>
+            <h1 class="text-white text-4xl md:text-5xl font-black mb-6 leading-tight">
+                Learn more today about Employee Recruitment Platform!
+            </h1>
+            <!-- Заменено "Return to List" на "Learn more" -->
+            <button onclick="location.reload()" class="mt-8 bg-white text-green-600 px-10 py-4 rounded-full font-bold text-lg hover:shadow-2xl transition-all active:scale-95">
+                Learn more
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, particles;
+
+        function init3D() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            for (let i = 0; i < 600; i++) {
+                vertices.push(THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000));
+            }
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            const material = new THREE.PointsMaterial({ color: 0x94a3b8, size: 2.5, transparent: true, opacity: 0.5 });
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            camera.position.z = 500;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (particles) {
+                particles.rotation.y += 0.001;
+                particles.rotation.x += 0.0005;
+            }
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function selectJob(element) {
+            if (typeof confetti === 'function') {
+                const count = 200;
+                const defaults = { origin: { y: 0.5 }, zIndex: 1000 };
+                const fire = (ratio, opts) => {
+                    confetti(Object.assign({}, defaults, opts, { particleCount: Math.floor(count * ratio) }));
+                };
+                fire(0.25, { spread: 26, startVelocity: 55 });
+                fire(0.2, { spread: 60 });
+                fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8 });
+            }
+
+            const card = document.getElementById('card');
+            card.classList.add('fullscreen-active');
+            
+            setTimeout(() => {
+                document.getElementById('success').classList.add('visible');
+            }, 300);
+        }
+
+        window.onload = () => {
+            init3D();
+            animate();
+            
+            document.addEventListener('mousemove', (e) => {
+                const card = document.getElementById('card');
+                if (!card || card.classList.contains('fullscreen-active')) return;
+                
+                const xAxis = (window.innerWidth / 2 - e.pageX) / 35;
+                const yAxis = (window.innerHeight / 2 - e.pageY) / 35;
+                card.style.transform = `perspective(1000px) rotateY(${xAxis}deg) rotateX(${yAxis + 10}deg)`;
+            });
+        };
+    </script>
+</body>
+</html>
